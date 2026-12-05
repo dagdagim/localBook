@@ -7,6 +7,21 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
 
+if (!process.env.DATABASE_URL) {
+  const candidates = [
+    process.env.DATABASE_URL_POOLED,
+    process.env.DATABASE_URL_POSTGRES_URL,
+    process.env.DATABASE_URL_DATABASE_URL,
+    process.env.POSTGRES_PRISMA_URL,
+    process.env.POSTGRES_URL,
+    process.env.DATABASE_URL_PRISMA_DATABASE_URL,
+    process.env.PRISMA_DATABASE_URL,
+  ].filter((v): v is string => Boolean(v && v.trim()));
+  process.env.DATABASE_URL =
+    candidates.find((v) => v.startsWith('postgres://') || v.startsWith('postgresql://')) ??
+    candidates[0];
+}
+
 const vercelOrigin = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
   : process.env.VERCEL_URL
