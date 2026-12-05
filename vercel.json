@@ -1,17 +1,43 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm install",
-  "buildCommand": "npm run db:generate && npm run build",
-  "outputDirectory": "apps/web/dist",
-  "functions": {
-    "api/index.mjs": {
-      "includeFiles": "apps/api/prisma/**"
+  "services": {
+    "api": {
+      "root": "apps/api",
+      "framework": "express",
+      "entrypoint": "src/index.ts",
+      "buildCommand": "npm --prefix ../.. run build -w @localbook/shared && npx prisma generate && npm run build"
+    },
+    "web": {
+      "root": "apps/web",
+      "framework": "vite",
+      "buildCommand": "npm --prefix ../.. run build -w @localbook/shared && npm run build",
+      "outputDirectory": "dist"
     }
   },
   "rewrites": [
-    { "source": "/health", "destination": "/api/index.mjs" },
-    { "source": "/api/(.*)", "destination": "/api/index.mjs" },
-    { "source": "/uploads/(.*)", "destination": "/api/index.mjs" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/health",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/uploads/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
   ]
 }

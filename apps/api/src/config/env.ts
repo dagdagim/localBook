@@ -26,7 +26,10 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   GOOGLE_CLIENT_ID: z.string().optional().default(''),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
-  GOOGLE_CALLBACK_URL: z.string().optional().default('http://localhost:4000/api/v1/auth/google/callback'),
+  GOOGLE_CALLBACK_URL: z
+    .string()
+    .optional()
+    .default(`${vercelOrigin || 'http://localhost:4000'}/api/v1/auth/google/callback`),
   STRIPE_SECRET_KEY: z.string().optional().default(''),
   STRIPE_WEBHOOK_SECRET: z.string().optional().default(''),
   STRIPE_PRO_MONTHLY_PRICE_ID: z.string().optional().default(''),
