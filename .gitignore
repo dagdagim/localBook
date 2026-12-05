@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Builds & Tooling
+dist/
+build/
+.vite/
+.vercel/
+*.tsbuildinfo
+apps/mobile/.dart_tool/
+apps/mobile/build/
+apps/mobile/.flutter-plugins*
+apps/mobile/ios/Pods/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+apps/*/.env
+apps/*/.env.local
+
+# Logs & Test Outputs
+logs/
+*.log
+coverage/
+playwright-report/
+test-results/
+
+# Uploads (runtime user files)
+apps/api/uploads/*
+!apps/api/uploads/.gitkeep
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

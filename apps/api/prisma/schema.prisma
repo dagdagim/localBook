@@ -1,0 +1,567 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  BUSINESS_OWNER
+  ADMIN
+}
+
+enum BusinessStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum PriceTier {
+  BUDGET
+  MODERATE
+  UPSCALE
+  LUXURY
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  REFUNDED
+  PARTIALLY_REFUNDED
+  FAILED
+}
+
+enum SubscriptionTier {
+  FREE
+  PROFESSIONAL
+  BUSINESS
+}
+
+enum BillingInterval {
+  MONTHLY
+  ANNUAL
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  INCOMPLETE
+  TRIALING
+}
+
+enum ReviewStatus {
+  PUBLISHED
+  FLAGGED
+  HIDDEN
+}
+
+enum VerificationTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+enum NotificationType {
+  BOOKING_CONFIRMED
+  BOOKING_REMINDER
+  BOOKING_CANCELLED
+  BOOKING_RESCHEDULED
+  PAYMENT_CONFIRMED
+  NEW_BOOKING_ALERT
+  SUBSCRIPTION_RENEWAL
+  REVIEW_RECEIVED
+  BUSINESS_STATUS_UPDATED
+  SYSTEM
+}
+
+model User {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  passwordHash        String?
+  name                String
+  phone               String?
+  avatarUrl           String?
+  role                UserRole  @default(CUSTOMER)
+  adminPermissions    String[]  @default([])
+  preferredLanguage   String    @default("en")
+  emailVerifiedAt     DateTime?
+  googleId            String?   @unique
+  stripeCustomerId    String?   @unique
+  isActive            Boolean   @default(true)
+  isSuspended         Boolean   @default(false)
+  onboardingCompleted Boolean   @default(false)
+  interests           String[]  @default([])
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  refreshTokens      RefreshToken[]
+  verificationTokens VerificationToken[]
+  fcmTokens          FcmToken[]
+  businesses         Business[]
+  bookings           Booking[]           @relation("CustomerBookings")
+  payments           Payment[]
+  subscription       Subscription?
+  reviews            Review[]
+  favorites          Favorite[]
+  recentlyViewed     RecentlyViewed[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  contactInquiries   ContactInquiry[]
+
+  @@index([role, isSuspended])
+  @@index([createdAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  userAgent String?
+  ipAddress String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model VerificationToken {
+  id        String                @id @default(uuid())
+  userId    String
+  type      VerificationTokenType
+  tokenHash String                @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime              @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+}
+
+model FcmToken {
+  id          String   @id @default(uuid())
+  userId      String
+  token       String   @unique
+  deviceLabel String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Category {
+  id            String   @id @default(uuid())
+  name          String
+  nameAm        String
+  slug          String   @unique
+  description   String?
+  descriptionAm String?
+  icon          String   @default("Compass")
+  imageUrl      String?
+  parentId      String?
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  parent               Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children             Category[] @relation("CategoryHierarchy")
+  businesses           Business[] @relation("PrimaryCategory")
+  subcategoryBusinesses Business[] @relation("SubCategory")
+
+  @@index([parentId, isActive, sortOrder])
+}
+
+model Business {
+  id                      String         @id @default(uuid())
+  ownerId                 String
+  categoryId              String
+  subcategoryId           String?
+  name                    String
+  nameAm                  String?
+  slug                    String         @unique
+  tagline                 String
+  taglineAm               String?
+  description             String
+  descriptionAm           String?
+  status                  BusinessStatus @default(PENDING_REVIEW)
+  rejectionReason         String?
+  isFeatured              Boolean        @default(false)
+  priceTier               PriceTier      @default(MODERATE)
+  currency                String         @default("USD")
+  email                   String
+  phone                   String
+  website                 String?
+  addressLine1            String
+  neighborhood            String
+  city                    String
+  country                 String
+  postalCode              String?
+  latitude                Float
+  longitude               Float
+  cancellationPolicyHours Int            @default(24)
+  reschedulePolicyHours   Int            @default(12)
+  cancellationPolicyText  String?
+  averageRating           Float          @default(0)
+  reviewCount             Int            @default(0)
+  viewCount               Int            @default(0)
+  bookingCount            Int            @default(0)
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+
+  owner             User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  category          Category           @relation("PrimaryCategory", fields: [categoryId], references: [id])
+  subcategory       Category?          @relation("SubCategory", fields: [subcategoryId], references: [id], onDelete: SetNull)
+  photos            BusinessPhoto[]
+  openingHours      OpeningHour[]
+  availabilitySlots AvailabilitySlot[]
+  services          Service[]
+  bookings          Booking[]
+  payments          Payment[]
+  reviews           Review[]
+  favorites         Favorite[]
+  recentlyViewed    RecentlyViewed[]
+
+  @@index([status, city])
+  @@index([categoryId, status])
+  @@index([subcategoryId, status])
+  @@index([ownerId])
+  @@index([isFeatured, status])
+  @@index([averageRating])
+  @@index([latitude, longitude])
+}
+
+model BusinessPhoto {
+  id         String   @id @default(uuid())
+  businessId String
+  url        String
+  caption    String?
+  isCover    Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, isCover, sortOrder])
+}
+
+model OpeningHour {
+  id         String  @id @default(uuid())
+  businessId String
+  dayOfWeek  Int // 0 = Sunday .. 6 = Saturday
+  openTime   String // "09:00"
+  closeTime  String // "21:00"
+  isClosed   Boolean @default(false)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, dayOfWeek])
+}
+
+model AvailabilitySlot {
+  id           String    @id @default(uuid())
+  businessId   String
+  serviceId    String?
+  dayOfWeek    Int?
+  specificDate DateTime? @db.Date
+  startTime    String
+  endTime      String
+  capacity     Int       @default(1)
+  isBlocked    Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  service  Service? @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, dayOfWeek])
+  @@index([businessId, specificDate])
+}
+
+model Service {
+  id              String   @id @default(uuid())
+  businessId      String
+  name            String
+  nameAm          String?
+  description     String?
+  descriptionAm   String?
+  durationMinutes Int
+  priceCents      Int
+  currency        String   @default("USD")
+  capacity        Int      @default(1)
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  business          Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  availabilitySlots AvailabilitySlot[]
+  bookings          Booking[]
+
+  @@index([businessId, isActive, sortOrder])
+}
+
+model Booking {
+  id                 String        @id @default(uuid())
+  referenceCode      String        @unique
+  customerId         String
+  businessId         String
+  serviceId          String
+  bookingDate        String // YYYY-MM-DD
+  startTime          String // HH:mm
+  endTime            String // HH:mm
+  startAt            DateTime
+  endAt              DateTime
+  guestCount         Int           @default(1)
+  totalAmountCents   Int
+  currency           String        @default("USD")
+  status             BookingStatus @default(PENDING)
+  paymentStatus      PaymentStatus @default(UNPAID)
+  customerNotes      String?
+  ownerNotes         String?
+  cancellationReason String?
+  cancelledAt        DateTime?
+  rescheduledFromId  String?
+  reminderSentAt     DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  customer User     @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  service  Service  @relation(fields: [serviceId], references: [id])
+  payment  Payment?
+  review   Review?
+
+  @@index([businessId, bookingDate, status])
+  @@index([customerId, createdAt])
+  @@index([startAt, status])
+}
+
+model Payment {
+  id                      String        @id @default(uuid())
+  bookingId               String        @unique
+  userId                  String
+  businessId              String
+  amountCents             Int
+  refundedAmountCents     Int           @default(0)
+  currency                String        @default("USD")
+  status                  PaymentStatus @default(PENDING)
+  stripeCheckoutSessionId String?       @unique
+  stripePaymentIntentId   String?       @unique
+  stripeRefundId          String?
+  receiptUrl              String?
+  paymentMethodLast4      String?
+  paymentMethodBrand      String?
+  failureReason           String?
+  paidAt                  DateTime?
+  refundedAt              DateTime?
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id])
+  business Business @relation(fields: [businessId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([businessId, status, createdAt])
+}
+
+model SubscriptionPlan {
+  id                    String           @id @default(uuid())
+  tier                  SubscriptionTier @unique
+  name                  String
+  nameAm                String
+  description           String
+  descriptionAm         String
+  monthlyPriceCents     Int
+  annualPriceCents      Int
+  stripeMonthlyPriceId  String?
+  stripeAnnualPriceId   String?
+  maxListings           Int
+  maxServicesPerListing Int
+  maxPhotosPerListing   Int
+  analyticsEnabled      Boolean          @default(false)
+  aiPriorityBoost       Boolean          @default(false)
+  features              Json
+  isActive              Boolean          @default(true)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id                   String             @id @default(uuid())
+  userId               String             @unique
+  planId               String
+  billingInterval      BillingInterval    @default(MONTHLY)
+  status               SubscriptionStatus @default(ACTIVE)
+  stripeCustomerId     String?
+  stripeSubscriptionId String?            @unique
+  currentPeriodStart   DateTime           @default(now())
+  currentPeriodEnd     DateTime
+  cancelAtPeriodEnd    Boolean            @default(false)
+  cancelledAt          DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  user     User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     SubscriptionPlan      @relation(fields: [planId], references: [id])
+  invoices SubscriptionInvoice[]
+
+  @@index([status, currentPeriodEnd])
+}
+
+model SubscriptionInvoice {
+  id               String    @id @default(uuid())
+  subscriptionId   String
+  stripeInvoiceId  String    @unique
+  amountCents      Int
+  currency         String    @default("USD")
+  status           String
+  invoicePdfUrl    String?
+  hostedInvoiceUrl String?
+  periodStart      DateTime
+  periodEnd        DateTime
+  paidAt           DateTime?
+  createdAt        DateTime  @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId, createdAt])
+}
+
+model Review {
+  id             String       @id @default(uuid())
+  bookingId      String       @unique
+  businessId     String
+  customerId     String
+  rating         Int
+  title          String
+  comment        String
+  ownerReply     String?
+  ownerRepliedAt DateTime?
+  status         ReviewStatus @default(PUBLISHED)
+  moderationNote String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer User     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status, createdAt])
+  @@index([customerId])
+}
+
+model Favorite {
+  id         String   @id @default(uuid())
+  userId     String
+  businessId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, businessId])
+  @@index([userId, createdAt])
+}
+
+model RecentlyViewed {
+  id         String   @id @default(uuid())
+  userId     String
+  businessId String
+  viewedAt   DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, businessId])
+  @@index([userId, viewedAt])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  titleAm   String
+  body      String
+  bodyAm    String
+  linkUrl   String?
+  metadata  Json?
+  isRead    Boolean          @default(false)
+  emailSent Boolean          @default(false)
+  pushSent  Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  actorRole  String?
+  action     String
+  entityType String
+  entityId   String
+  details    Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  description String?
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+model ContactInquiry {
+  id        String   @id @default(uuid())
+  userId    String?
+  name      String
+  email     String
+  subject   String
+  message   String
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+model ProcessedWebhookEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+}

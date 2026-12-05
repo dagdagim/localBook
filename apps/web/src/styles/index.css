@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+    background-color: #FAF8F5;
+    color: #181715;
+  }
+
+  h1, h2, .font-editorial {
+    font-family: 'Newsreader', Georgia, serif;
+  }
+
+  /* Ensure Ethiopic text renders with optimal line-height across both scripts */
+  [lang='am'] body,
+  [lang='am'] h1,
+  [lang='am'] h2,
+  [lang='am'] h3 {
+    font-family: 'Noto Sans Ethiopic', 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: 0 !important;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F3EFE9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CFC6B8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9E9589;
+}
+
+/* Leaflet editorial polish */
+.leaflet-container {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Ethiopic', sans-serif;
+  background-color: #F3EFE9;
+}
+
+.localbook-map-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #181715;
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  border-radius: 9999px;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(24, 23, 21, 0.24);
+  white-space: nowrap;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.localbook-map-pin.active,
+.localbook-map-pin:hover {
+  background: #B84A2F;
+  transform: scale(1.08);
+  z-index: 1000 !important;
+}

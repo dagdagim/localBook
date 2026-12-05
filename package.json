@@ -1,0 +1,31 @@
+{
+  "name": "localbook",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LocalBook — Editorial local discovery, booking, and business management platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,yellow \"npm run dev -w @localbook/api\" \"npm run dev -w @localbook/web\"",
+    "dev:api": "npm run dev -w @localbook/api",
+    "dev:web": "npm run dev -w @localbook/web",
+    "build": "npm run build -w @localbook/shared && npm run build -w @localbook/api && npm run build -w @localbook/web",
+    "typecheck": "npm run typecheck -w @localbook/shared && npm run typecheck -w @localbook/api && npm run typecheck -w @localbook/web",
+    "test": "npm run test -w @localbook/api && npm run test -w @localbook/web",
+    "test:api": "npm run test -w @localbook/api",
+    "test:web": "npm run test -w @localbook/web",
+    "test:e2e": "npm run test:e2e -w @localbook/web",
+    "db:generate": "npm run db:generate -w @localbook/api",
+    "db:migrate": "npm run db:migrate -w @localbook/api",
+    "db:push": "npm run db:push -w @localbook/api",
+    "db:seed": "npm run db:seed -w @localbook/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
